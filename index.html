@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Orlando vs. Los Angeles — Complete Theme Park Ride Comparison</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-3 sm:p-6">
+  <div class="max-w-7xl mx-auto space-y-5 min-w-0">
+
+    <!-- Header & Executive Scoreboard -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div class="space-y-1 min-w-0">
+          <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
+            Complete 11-Park Ride Roster • Color-Coded by Theme Park
+          </div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-[var(--foreground)]">
+            Orlando vs. Los Angeles: Every Theme Park Ride by Category
+          </h1>
+          <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">
+            Comparing all operating rides across Walt Disney World &amp; Universal Orlando (7 parks) against Disneyland Resort, Universal Studios Hollywood &amp; Knott's Berry Farm (4 parks).
+          </p>
+        </div>
+        <div id="liveSummaryPills" class="grid grid-cols-2 gap-2.5 shrink-0"></div>
+      </div>
+
+      <!-- Color-Coded Park Legend & Interactive Park Filters -->
+      <div class="pt-3 border-t border-[var(--card-border)] space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-[var(--foreground)]">
+            Park Color Key <span class="font-normal text-[var(--muted-foreground)]">(click any park badge to filter)</span>
+          </span>
+          <button id="resetParksBtn" type="button" class="hidden text-xs font-medium px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:opacity-80 transition">
+            Show All 11 Parks
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <!-- Orlando Legend Box -->
+          <div class="rounded-lg border border-[var(--card-border)] p-3 space-y-2">
+            <div class="flex items-center justify-between text-xs font-semibold">
+              <span>Orlando — 7 Theme Parks</span>
+              <span id="orlLegendTotal" class="text-[var(--muted-foreground)] font-mono"></span>
+            </div>
+            <div id="orlandoParkLegend" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <!-- LA Legend Box -->
+          <div class="rounded-lg border border-[var(--card-border)] p-3 space-y-2">
+            <div class="flex items-center justify-between text-xs font-semibold">
+              <span>Los Angeles — 4 Theme Parks</span>
+              <span id="laLegendTotal" class="text-[var(--muted-foreground)] font-mono"></span>
+            </div>
+            <div id="laParkLegend" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Visual Category Stacked Bar Comparison -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold text-[var(--foreground)]">Category Breakdown by Park Color</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Each colored segment represents a theme park's share of rides in that category. Click a row to focus on that category.</p>
+        </div>
+        <div class="text-xs text-[var(--muted-foreground)] flex items-center gap-3 font-medium">
+          <span>◀ Orlando</span>
+          <span>|</span>
+          <span>Los Angeles ▶</span>
+        </div>
+      </div>
+      <div id="categoryChart" class="space-y-2"></div>
+    </section>
+
+    <!-- Interactive Filter Bar -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 sm:p-4 space-y-3">
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+        <!-- Search -->
+        <div class="relative flex-1 min-w-0">
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="Search any ride or sub-type (e.g., Launch Coaster, Trackless, Harry Potter, Log Flume)..."
+            class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
+          />
+        </div>
+
+        <!-- Mobile Filters Toggle -->
+        <button id="mobileFilterToggle" type="button" class="sm:hidden text-xs font-medium px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]">
+          Filters &amp; Options ▾
+        </button>
+
+        <!-- Height & Exclusive Controls -->
+        <div id="secondaryControls" class="hidden sm:flex flex-wrap items-center gap-2">
+          <select id="heightFilter" class="rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] px-2.5 py-2 text-xs">
+            <option value="all">All Height Requirements</option>
+            <option value="any">No Min Height (All Ages / Toddlers)</option>
+            <option value="under40">Kids 40&quot; &amp; Under Eligible</option>
+            <option value="thrill42">42&quot;+ Min Height Rides</option>
+            <option value="big48">48&quot;+ Big Thrill Requirement</option>
+          </select>
+
+          <label class="inline-flex items-center gap-2 text-xs px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] cursor-pointer select-none">
+            <input id="exclusiveOnly" type="checkbox" class="accent-[var(--primary)]" />
+            <span>Coast Exclusives Only</span>
+          </label>
+
+          <label class="inline-flex items-center gap-2 text-xs px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] cursor-pointer select-none">
+            <input id="showFullParkName" type="checkbox" checked class="accent-[var(--primary)]" />
+            <span>Full Park Labels</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Category Quick-Filter Strip -->
+      <div id="categoryTabs" class="flex items-center gap-1.5 overflow-x-auto pb-1 whitespace-nowrap"></div>
+    </section>
+
+    <!-- Decision Insights Banner -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-1">
+        <div class="text-xs font-bold text-[var(--foreground)]">Thrills: Story Launches vs. Coaster Grit</div>
+        <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+          Both coasts tie at <strong>17 major thrill rides</strong>. Orlando specializes in high-budget themed launch coasters (<em>VelociCoaster, Stardust Racers, Cosmic Rewind, TRON, Hagrid's</em>), while LA counters with Knott's intense steel/wood coasters + Universal's 72 mph <em>Fast &amp; Furious: Hollywood Drift</em>.
+        </p>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-1">
+        <div class="text-xs font-bold text-[var(--foreground)]">Dark Rides: Modern Scale vs. Classic Density</div>
+        <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+          Orlando edges ahead <strong>27 to 23</strong> in dark rides thanks to EPCOT and Epic Universe (<em>Battle at the Ministry, Remy's, Frozen</em>), whereas Disneyland Park packs <strong>14 dark rides into one single walkable park</strong>—including classic Fantasyland gems absent in Florida.
+        </p>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-1">
+        <div class="text-xs font-bold text-[var(--foreground)]">Kids &amp; Flats: LA's Camp Snoopy &amp; Pier Edge</div>
+        <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+          Los Angeles leads overall ride count (<strong>102 vs. 90</strong>) largely due to <strong>30 kiddy &amp; classic flat rides</strong> across Knott's Camp Snoopy/Boardwalk and DCA's Pixar Pier. Orlando counters with more <strong>simulators (8 vs. 5)</strong> and <strong>soaking water rides (6 vs. 5)</strong>.
+        </p>
+      </div>
+    </section>
+
+    <!-- Main Side-by-Side Categorized Ride Lists -->
+    <main id="categoriesContainer" class="space-y-5"></main>
+
+  </div>
+
+  <script>
+    const PARKS = {
+      // Orlando (7 Parks)
+      MK:  { id: "MK",  name: "Magic Kingdom",        short: "MK",  dest: "orlando", resort: "Disney World",      hex: "#2563EB", rgb: "37, 99, 235" },
+      EP:  { id: "EP",  name: "EPCOT",                short: "EP",  dest: "orlando", resort: "Disney World",      hex: "#7C3AED", rgb: "124, 58, 237" },
+      HS:  { id: "HS",  name: "Hollywood Studios",    short: "HS",  dest: "orlando", resort: "Disney World",      hex: "#DC2626", rgb: "220, 38, 38" },
+      AK:  { id: "AK",  name: "Animal Kingdom",       short: "AK",  dest: "orlando", resort: "Disney World",      hex: "#15803D", rgb: "21, 128, 61" },
+      USF: { id: "USF", name: "Universal Studios FL", short: "USF", dest: "orlando", resort: "Universal Orlando", hex: "#D97706", rgb: "217, 119, 6" },
+      IOA: { id: "IOA", name: "Islands of Adventure", short: "IOA", dest: "orlando", resort: "Universal Orlando", hex: "#0D9488", rgb: "13, 148, 136" },
+      EU:  { id: "EU",  name: "Epic Universe",        short: "EU",  dest: "orlando", resort: "Universal Orlando", hex: "#C026D3", rgb: "192, 38, 211" },
+
+      // Los Angeles (4 Parks)
+      DL:  { id: "DL",  name: "Disneyland Park",      short: "DL",  dest: "la",      resort: "Disneyland Resort", hex: "#DB2777", rgb: "219, 39, 119" },
+      DCA: { id: "DCA", name: "California Adventure", short: "DCA", dest: "la",      resort: "Disneyland Resort", hex: "#0284C7", rgb: "2, 132, 199" },
+      USH: { id: "USH", name: "Universal Hollywood",  short: "USH", dest: "la",      resort: "Universal",         hex: "#4F46E5", rgb: "79, 70, 229" },
+      KBF: { id: "KBF", name: "Knott's Berry Farm",   short: "KBF", dest: "la",      resort: "Knott's",           hex: "#EA580C", rgb: "234, 88, 12" }
+    };
+
+    const CATEGORIES = [
+      {
+        id: "thrill",
+        name: "Thrill Coasters & Extreme Rides",
+        short: "Thrill",
+        desc: "High-speed launch coasters, inversions, steep drops, drop towers & intense high-G thrill rides"
+      },
+      {
+        id: "family_coaster",
+        name: "Family & Junior Coasters",
+        short: "Family Coasters",
+        desc: "Mid-thrill story coasters, mine trains, spinning coasters & kid-friendly starter coasters"
+      },
+      {
+        id: "dark",
+        name: "Dark Rides & Interactive Blasters",
+        short: "Dark Rides",
+        desc: "Trackless E-ticket adventures, classic animatronic story dark rides & interactive target shooters"
+      },
+      {
+        id: "simulator",
+        name: "Motion Simulators & Flying Theaters",
+        short: "Simulators",
+        desc: "3D/4D dome simulators, panoramic flying theaters & interactive motion-base screen rides"
+      },
+      {
+        id: "water",
+        name: "Water & Splash Rides",
+        short: "Water Rides",
+        desc: "Log flumes, whitewater river rapids, plunging dino boat rides & interactive splash battles"
+      },
+      {
+        id: "flat",
+        name: "Family Spinners, Swings & Flat Rides",
+        short: "Family Flats",
+        desc: "Spinning teacups, wave swings, bumper cars, scramblers, Ferris wheel & track car drives"
+      },
+      {
+        id: "kiddy",
+        name: "Kiddy & Gentle Young-Kid Rides",
+        short: "Kiddy Rides",
+        desc: "All-ages carousels, Dumbo-style aerial spinners & gentle rides in Camp Snoopy, Seuss Landing & Fantasyland"
+      },
+      {
+        id: "scenic",
+        name: "Scenic Tours, Safaris & Transport Rides",
+        short: "Scenic & Trains",
+        desc: "Open-air wildlife safari, 60-minute Hollywood backlot tram, steam railroads, monorails & riverboats"
+      }
+    ];
+
+    // [parkId, categoryId, rideName, subType, minHeightInches (0 = Any Height), coastExclusiveBoolean]
+    const RAW_RIDES = [
+      // ================= MAGIC KINGDOM (23) =================
+      ["MK", "thrill", "TRON Lightcycle / Run", "Launch Coaster", 48, true],
+      ["MK", "thrill", "Space Mountain", "Indoor Coaster", 44, false],
+      ["MK", "family_coaster", "Big Thunder Mountain Railroad", "Mine Train Coaster", 40, false],
+      ["MK", "family_coaster", "Seven Dwarfs Mine Train", "Swinging Family Coaster", 38, true],
+      ["MK", "family_coaster", "The Barnstormer", "Junior Coaster", 35, true],
+      ["MK", "water", "Tiana's Bayou Adventure", "Log Flume", 40, false],
+      ["MK", "dark", "Haunted Mansion", "Omnimover Dark Ride", 0, false],
+      ["MK", "dark", "Pirates of the Caribbean", "Boat Dark Ride", 0, false],
+      ["MK", "dark", "Peter Pan's Flight", "Suspended Dark Ride", 0, false],
+      ["MK", "dark", "The Many Adventures of Winnie the Pooh", "Story Dark Ride", 0, false],
+      ["MK", "dark", "Under the Sea ~ Journey of The Little Mermaid", "Omnimover Dark Ride", 0, false],
+      ["MK", "dark", "\"it's a small world\"", "Boat Dark Ride", 0, false],
+      ["MK", "dark", "Buzz Lightyear's Space Ranger Spin", "Interactive Blaster", 0, false],
+      ["MK", "kiddy", "Dumbo the Flying Elephant", "Aerial Spinner", 0, false],
+      ["MK", "kiddy", "The Magic Carpets of Aladdin", "Aerial Spinner", 0, true],
+      ["MK", "kiddy", "Prince Charming Regal Carrousel", "Classic Carousel", 0, false],
+      ["MK", "flat", "Astro Orbiter", "Elevated Rocket Spinner", 0, false],
+      ["MK", "flat", "Mad Tea Party", "Spinning Teacups", 0, false],
+      ["MK", "flat", "Tomorrowland Speedway", "Track Car Drive", 32, false],
+      ["MK", "scenic", "Jungle Cruise", "Guided Boat Cruise", 0, false],
+      ["MK", "scenic", "Tomorrowland Transit Authority PeopleMover", "Elevated Tram Tour", 0, true],
+      ["MK", "scenic", "Walt Disney World Railroad", "Steam Train", 0, false],
+      ["MK", "scenic", "Main Street Vehicles", "Vintage Street Vehicles", 0, false],
+
+      // ================= EPCOT (11) =================
+      ["EP", "thrill", "Guardians of the Galaxy: Cosmic Rewind", "Spinning Launch Coaster", 42, true],
+      ["EP", "thrill", "Test Track", "65 mph Slot-Car Thrill", 40, true],
+      ["EP", "simulator", "Mission: SPACE", "Centrifuge G-Force Sim", 40, true],
+      ["EP", "simulator", "Soarin' Across America", "Flying Theater", 40, false],
+      ["EP", "dark", "Remy's Ratatouille Adventure", "Trackless 4D Dark Ride", 0, true],
+      ["EP", "dark", "Frozen Ever After", "Boat Dark Ride", 0, true],
+      ["EP", "dark", "Spaceship Earth", "Omnimover Dark Ride", 0, true],
+      ["EP", "dark", "The Seas with Nemo & Friends", "Aquarium Dark Ride", 0, true],
+      ["EP", "dark", "Journey Into Imagination With Figment", "Story Dark Ride", 0, true],
+      ["EP", "dark", "Gran Fiesta Tour Starring The Three Caballeros", "Boat Dark Ride", 0, true],
+      ["EP", "scenic", "Living with the Land", "Greenhouse Boat Tour", 0, true],
+
+      // ================= HOLLYWOOD STUDIOS (9) =================
+      ["HS", "thrill", "Rock 'n' Roller Coaster Starring The Muppets", "Inverting Launch Coaster", 48, true],
+      ["HS", "thrill", "The Twilight Zone Tower of Terror", "Drop Tower Dark Ride", 40, false],
+      ["HS", "family_coaster", "Slinky Dog Dash", "Launched Family Coaster", 38, true],
+      ["HS", "dark", "Star Wars: Rise of the Resistance", "Trackless E-Ticket", 40, false],
+      ["HS", "dark", "Mickey & Minnie's Runaway Railway", "Trackless Dark Ride", 0, false],
+      ["HS", "dark", "Toy Story Mania!", "4D Interactive Shooter", 0, false],
+      ["HS", "simulator", "Millennium Falcon: Smugglers Run", "Interactive Cockpit Sim", 38, false],
+      ["HS", "simulator", "Star Tours – The Adventures Continue", "3D Motion Simulator", 40, false],
+      ["HS", "flat", "Alien Swirling Saucers", "Whip Spinner", 32, false],
+
+      // ================= ANIMAL KINGDOM (6) =================
+      ["AK", "thrill", "Expedition Everest – Legend of the Forbidden Mountain", "Forward/Backward Coaster", 44, true],
+      ["AK", "simulator", "Avatar Flight of Passage", "3D Banshee Flying Sim", 44, true],
+      ["AK", "water", "Kali River Rapids", "Whitewater Rapids", 38, false],
+      ["AK", "dark", "Na'vi River Journey", "Bioluminescent Boat Ride", 0, true],
+      ["AK", "scenic", "Kilimanjaro Safaris", "Live Wildlife Expedition", 0, true],
+      ["AK", "scenic", "Wildlife Express Train", "Park Heritage Train", 0, true],
+
+      // ================= UNIVERSAL STUDIOS FLORIDA (12) =================
+      ["USF", "thrill", "Revenge of the Mummy", "Indoor Launch Coaster", 48, false],
+      ["USF", "thrill", "Harry Potter and the Escape from Gringotts", "3D Dark Coaster", 42, true],
+      ["USF", "family_coaster", "Trolls Trollercoaster", "Junior Coaster", 36, true],
+      ["USF", "dark", "Transformers: The Ride-3D", "3D Roving Dark Ride", 40, false],
+      ["USF", "dark", "Men in Black: Alien Attack", "Spinning Alien Blaster", 42, true],
+      ["USF", "dark", "Illumination's Villain-Con Minion Blast", "Moving-Walkway Blaster", 0, true],
+      ["USF", "dark", "E.T. Adventure", "Suspended Bike Dark Ride", 34, true],
+      ["USF", "simulator", "Despicable Me Minion Mayhem", "3D Motion Simulator", 40, false],
+      ["USF", "simulator", "The Simpsons Ride", "Dome Motion Simulator", 40, false],
+      ["USF", "simulator", "Race Through New York Starring Jimmy Fallon", "3D Flying Theater", 40, true],
+      ["USF", "kiddy", "Kang & Kodos' Twirl 'n' Hurl", "Aerial Alien Spinner", 0, true],
+      ["USF", "scenic", "Hogwarts Express: King's Cross Station", "Park-to-Park Story Train", 0, true],
+
+      // ================= ISLANDS OF ADVENTURE (18) =================
+      ["IOA", "thrill", "Jurassic World VelociCoaster", "70 mph Multi-Launch Coaster", 51, true],
+      ["IOA", "thrill", "The Incredible Hulk Coaster", "7-Inversion Launch Coaster", 54, true],
+      ["IOA", "thrill", "Hagrid's Magical Creatures Motorbike Adventure", "7-Launch Story Coaster", 48, true],
+      ["IOA", "thrill", "Doctor Doom's Fearfall", "185-ft Launched Drop Tower", 52, true],
+      ["IOA", "thrill", "Harry Potter and the Forbidden Journey", "Robotic-Arm Thrill Dark Ride", 48, false],
+      ["IOA", "family_coaster", "Flight of the Hippogriff", "Junior Coaster", 36, false],
+      ["IOA", "dark", "The Amazing Adventures of Spider-Man", "3D Roving Motion Dark Ride", 40, true],
+      ["IOA", "dark", "Skull Island: Reign of Kong", "Trackless Expedition Ride", 36, true],
+      ["IOA", "dark", "The Cat in the Hat", "Spinning Story Dark Ride", 36, true],
+      ["IOA", "water", "Jurassic Park River Adventure", "85-ft Dino Splash Drop", 42, false],
+      ["IOA", "water", "Dudley Do-Right's Ripsaw Falls", "75-ft Steep Log Flume", 44, true],
+      ["IOA", "water", "Popeye & Bluto's Bilge-Rat Barges", "Soaking River Rapids", 42, true],
+      ["IOA", "flat", "Storm Force Accelatron", "Fast Teacup Spinner", 0, true],
+      ["IOA", "kiddy", "Pteranodon Flyers", "Suspended Kids Glider", 36, true],
+      ["IOA", "kiddy", "One Fish, Two Fish, Red Fish, Blue Fish", "Water-Jet Kids Spinner", 0, true],
+      ["IOA", "kiddy", "Caro-Seuss-el", "Seuss Character Carousel", 0, true],
+      ["IOA", "scenic", "The High in the Sky Seuss Trolley Train Ride!", "Elevated Seuss Train", 36, true],
+      ["IOA", "scenic", "Hogwarts Express: Hogsmeade Station", "Park-to-Park Story Train", 0, true],
+
+      // ================= EPIC UNIVERSE (11) =================
+      ["EU", "thrill", "Stardust Racers", "62 mph Dueling Launch Coaster", 48, true],
+      ["EU", "thrill", "Monsters Unchained: The Frankenstein Experiment", "Robotic-Arm Horror Dark Ride", 48, true],
+      ["EU", "thrill", "Dragon Racer's Rally", "Aerobatic Barrel-Roll Flyer", 48, true],
+      ["EU", "family_coaster", "Hiccup's Wing Gliders", "Launched Family Coaster", 40, true],
+      ["EU", "family_coaster", "Mine-Cart Madness", "Track-Jumping Family Coaster", 40, true],
+      ["EU", "family_coaster", "Curse of the Werewolf", "Spinning Family Coaster", 40, true],
+      ["EU", "dark", "Harry Potter and the Battle at the Ministry", "Omnidirectional Lift E-Ticket", 40, true],
+      ["EU", "dark", "Mario Kart: Bowser's Challenge", "AR Interactive Dark Ride", 40, false],
+      ["EU", "dark", "Yoshi's Adventure", "Omnimover Scenic Dark Ride", 34, true],
+      ["EU", "water", "Fyre Drill", "Interactive Splash Boat Battle", 0, true],
+      ["EU", "kiddy", "Constellation Carousel", "Celestial Turntable Carousel", 0, true],
+
+      // ================= DISNEYLAND PARK (36) =================
+      ["DL", "thrill", "Space Mountain", "Indoor Coaster", 40, false],
+      ["DL", "thrill", "Matterhorn Bobsleds", "Dual-Track Bobsled Coaster", 42, true],
+      ["DL", "thrill", "Indiana Jones Adventure", "EMV Thrill Dark Ride", 46, true],
+      ["DL", "family_coaster", "Big Thunder Mountain Railroad", "Mine Train Coaster", 40, false],
+      ["DL", "family_coaster", "Chip 'n' Dale's GADGETcoaster", "Junior Coaster", 35, true],
+      ["DL", "water", "Tiana's Bayou Adventure", "Log Flume", 40, false],
+      ["DL", "dark", "Star Wars: Rise of the Resistance", "Trackless E-Ticket", 40, false],
+      ["DL", "dark", "Mickey & Minnie's Runaway Railway", "Trackless Dark Ride", 0, false],
+      ["DL", "dark", "Pirates of the Caribbean", "2-Drop Boat Dark Ride", 0, false],
+      ["DL", "dark", "Haunted Mansion", "Omnimover Dark Ride", 0, false],
+      ["DL", "dark", "Peter Pan's Flight", "Suspended Dark Ride", 0, false],
+      ["DL", "dark", "Alice in Wonderland", "2-Level Fantasyland Dark Ride", 0, true],
+      ["DL", "dark", "Mr. Toad's Wild Ride", "Classic Fantasyland Dark Ride", 0, true],
+      ["DL", "dark", "Snow White's Enchanted Wish", "Classic Fantasyland Dark Ride", 0, true],
+      ["DL", "dark", "Pinocchio's Daring Journey", "Classic Fantasyland Dark Ride", 0, true],
+      ["DL", "dark", "The Many Adventures of Winnie the Pooh", "Story Dark Ride", 0, false],
+      ["DL", "dark", "Roger Rabbit's Car Toon Spin", "Spinning Toon Dark Ride", 0, true],
+      ["DL", "dark", "Finding Nemo Submarine Voyage", "Submarine Lagoon Dark Ride", 0, true],
+      ["DL", "dark", "\"it's a small world\"", "Boat Dark Ride", 0, false],
+      ["DL", "dark", "Buzz Lightyear Astro Blasters", "Interactive Blaster", 0, false],
+      ["DL", "simulator", "Millennium Falcon: Smugglers Run", "Interactive Cockpit Sim", 38, false],
+      ["DL", "simulator", "Star Tours – The Adventures Continue", "3D Motion Simulator", 40, false],
+      ["DL", "flat", "Astro Orbitor", "Rocket Spinner", 0, false],
+      ["DL", "flat", "Mad Tea Party", "Spinning Teacups", 0, false],
+      ["DL", "flat", "Autopia", "Track Car Drive", 32, false],
+      ["DL", "kiddy", "Dumbo the Flying Elephant", "Aerial Spinner", 0, false],
+      ["DL", "kiddy", "King Arthur Carrousel", "Classic Carousel", 0, false],
+      ["DL", "kiddy", "Casey Jr. Circus Train", "Miniature Fantasy Train", 0, true],
+      ["DL", "scenic", "Jungle Cruise", "Guided Boat Cruise", 0, false],
+      ["DL", "scenic", "Storybook Land Canal Boats", "Miniature Village Boat Tour", 0, true],
+      ["DL", "scenic", "Mark Twain Riverboat", "Paddlewheel Steamboat", 0, true],
+      ["DL", "scenic", "Sailing Ship Columbia", "18th-Century Tall Ship", 0, true],
+      ["DL", "scenic", "Davy Crockett's Explorer Canoes", "Real Paddled Canoes", 0, true],
+      ["DL", "scenic", "Disneyland Railroad", "Steam Train + Dioramas", 0, false],
+      ["DL", "scenic", "Disneyland Monorail", "Park-to-DTD Monorail", 0, true],
+      ["DL", "scenic", "Main Street Vehicles", "Vintage Street Vehicles", 0, false],
+
+      // ================= DISNEY CALIFORNIA ADVENTURE (18) =================
+      ["DCA", "thrill", "Incredicoaster", "6-Loop Launch Coaster", 48, true],
+      ["DCA", "thrill", "Guardians of the Galaxy – Mission: BREAKOUT!", "Randomized Drop Tower", 40, false],
+      ["DCA", "thrill", "Radiator Springs Racers", "Dark Ride + Duelling Race", 40, true],
+      ["DCA", "family_coaster", "Goofy's Sky School", "Wild Mouse Coaster", 42, true],
+      ["DCA", "water", "Grizzly River Run", "Spinning Whitewater Rapids", 42, false],
+      ["DCA", "simulator", "Soarin' Across America", "Flying Theater", 40, false],
+      ["DCA", "dark", "Toy Story Midway Mania!", "4D Interactive Shooter", 0, false],
+      ["DCA", "dark", "WEB SLINGERS: A Spider-Man Adventure", "Gesture Web Blaster", 0, true],
+      ["DCA", "dark", "Monsters, Inc. Mike & Sulley to the Rescue!", "Story Dark Ride", 0, true],
+      ["DCA", "dark", "The Little Mermaid ~ Ariel's Undersea Adventure", "Omnimover Dark Ride", 0, false],
+      ["DCA", "flat", "Pixar Pal-A-Round", "Swinging / Fixed Ferris Wheel", 0, true],
+      ["DCA", "flat", "Luigi's Rollickin' Roadsters", "Trackless Dancing Cars", 32, true],
+      ["DCA", "flat", "Mater's Junkyard Jamboree", "Whip Spinner", 32, false],
+      ["DCA", "flat", "Silly Symphony Swings", "Wave Swinger", 40, true],
+      ["DCA", "flat", "Golden Zephyr", "Suspended Rocket Spinner", 0, true],
+      ["DCA", "flat", "Jumpin' Jellyfish", "Parachute Tower", 40, true],
+      ["DCA", "kiddy", "Inside Out Emotional Whirlwind", "Balloon Spinner", 0, true],
+      ["DCA", "kiddy", "Jessie's Critter Carousel", "Western Carousel", 0, true],
+
+      // ================= UNIVERSAL STUDIOS HOLLYWOOD (12) =================
+      ["USH", "thrill", "Fast & Furious: Hollywood Drift", "72 mph Drifting Launch Coaster", 51, true],
+      ["USH", "thrill", "Revenge of the Mummy – The Ride", "Indoor Launch Coaster", 48, false],
+      ["USH", "thrill", "Harry Potter and the Forbidden Journey", "Robotic-Arm Thrill Dark Ride", 48, false],
+      ["USH", "family_coaster", "Flight of the Hippogriff", "Junior Coaster", 39, false],
+      ["USH", "water", "Jurassic World – The Ride", "84-ft Indominus Boat Drop", 42, false],
+      ["USH", "dark", "Mario Kart: Bowser's Challenge", "AR Interactive Dark Ride", 40, false],
+      ["USH", "dark", "Transformers: The Ride-3D", "3D Roving Dark Ride", 40, false],
+      ["USH", "dark", "The Secret Life of Pets: Off the Leash", "Animatronic Story Dark Ride", 34, true],
+      ["USH", "simulator", "The Simpsons Ride", "Dome Motion Simulator", 40, false],
+      ["USH", "simulator", "Despicable Me Minion Mayhem", "3D Motion Simulator", 40, false],
+      ["USH", "kiddy", "Silly Swirly Fun Ride", "Aerial Bug Spinner", 0, true],
+      ["USH", "scenic", "World-Famous Studio Tour", "60-Min Backlot Tram + 3D Sets", 0, true],
+
+      // ================= KNOTT'S BERRY FARM (36) =================
+      ["KBF", "thrill", "GhostRider", "118-ft Wooden Coaster", 48, true],
+      ["KBF", "thrill", "Xcelerator The Ride", "82 mph Hydraulic Launch Coaster", 52, true],
+      ["KBF", "thrill", "HangTime", "96° Beyond-Vertical Dive Coaster", 48, true],
+      ["KBF", "thrill", "Silver Bullet", "6-Inversion Inverted Coaster", 54, true],
+      ["KBF", "thrill", "MonteZOOMa: The Forbidden Fortress", "Flywheel Shuttle Loop Coaster", 48, true],
+      ["KBF", "thrill", "Supreme Scream", "252-ft Triple Drop Tower", 52, true],
+      ["KBF", "thrill", "Sol Spin", "6-Story 360° Top Scan Thrill", 54, true],
+      ["KBF", "thrill", "La Revolución", "Swinging Pendulum Claw", 48, true],
+      ["KBF", "family_coaster", "Sierra Sidewinder", "Spinning Family Coaster", 42, true],
+      ["KBF", "family_coaster", "Pony Express", "Launched MotoCoaster", 48, true],
+      ["KBF", "family_coaster", "Jaguar!", "Mayan Temple Family Coaster", 48, true],
+      ["KBF", "family_coaster", "Coast Rider", "Boardwalk Wild Mouse", 44, true],
+      ["KBF", "family_coaster", "Snoopy's Tenderpaw Twister Coaster", "Launched Kids Coaster", 36, true],
+      ["KBF", "water", "Timber Mountain Log Ride", "Animatronic Mountain Flume", 36, true],
+      ["KBF", "water", "Calico River Rapids", "Animatronic Whitewater Rapids", 46, true],
+      ["KBF", "dark", "Calico Mine Ride", "Classic Animatronic Ore-Car Ride", 0, true],
+      ["KBF", "dark", "Knott's Bear-y Tales: Return to the Fair", "4D Interactive Pie Blaster", 0, true],
+      ["KBF", "flat", "Wipeout", "Spinning Wave Flat Ride", 48, true],
+      ["KBF", "flat", "Los Voladores", "Fiesta Wave Swinger", 48, true],
+      ["KBF", "flat", "Dragon Swing", "Swinging Galleon Ship", 36, true],
+      ["KBF", "flat", "Hat Dance", "Spinning Sombreros", 36, true],
+      ["KBF", "flat", "Pacific Scrambler", "Classic Scrambler", 36, true],
+      ["KBF", "flat", "Surfside Gliders", "2-Person Flying Scooters", 36, true],
+      ["KBF", "flat", "Wheeler Dealer Bumper Cars", "Classic Bumper Cars", 42, true],
+      ["KBF", "flat", "Sally's Swing-Along", "Giant Peanuts Porch Swing", 36, true],
+      ["KBF", "kiddy", "Carrusel de California", "Historic Dentzel Carousel", 0, true],
+      ["KBF", "kiddy", "Camp Snoopy's Off-Road Rally", "4x4 Kids Jeep Track", 0, true],
+      ["KBF", "kiddy", "Balloon Race", "Flying Hot-Air Balloons", 0, true],
+      ["KBF", "kiddy", "Charlie Brown's Kite Flyer", "Kids Tree-Swing Spinner", 36, true],
+      ["KBF", "kiddy", "Linus Launcher", "Lay-Down Blanket Flyer", 36, true],
+      ["KBF", "kiddy", "Pig Pen's Mud Buggies", "Bouncing Kids Off-Roaders", 36, true],
+      ["KBF", "kiddy", "Rapid River Run", "Spinning Raft Kids Ride", 36, true],
+      ["KBF", "scenic", "Calico Railroad", "1880s Steam Train + Bandits", 0, true],
+      ["KBF", "scenic", "Butterfield Stagecoach", "Horse-Drawn Stagecoach", 0, true],
+      ["KBF", "scenic", "Sky Cabin", "Revolving Observation Tower", 0, true],
+      ["KBF", "scenic", "Beagle Express Railroad", "Camp Snoopy Miniature Train", 0, true]
+    ];
+
+    const RIDES = RAW_RIDES.map((r, idx) => ({
+      id: idx,
+      parkId: r[0],
+      park: PARKS[r[0]],
+      dest: PARKS[r[0]].dest,
+      category: r[1],
+      name: r[2],
+      subType: r[3],
+      minHeight: r[4],
+      exclusive: r[5]
+    }));
+
+    // State
+    let activeParks = new Set(Object.keys(PARKS));
+    let activeCategory = "all";
+    let searchQuery = "";
+    let heightFilter = "all";
+    let exclusiveOnly = false;
+    let showFullParkName = true;
+
+    function matchesNonParkFilters(ride) {
+      if (exclusiveOnly && !ride.exclusive) return false;
+      if (heightFilter === "any" && ride.minHeight > 0) return false;
+      if (heightFilter === "under40" && ride.minHeight > 40) return false;
+      if (heightFilter === "thrill42" && ride.minHeight < 42) return false;
+      if (heightFilter === "big48" && ride.minHeight < 48) return false;
+      if (searchQuery) {
+        const q = searchQuery.toLowerCase();
+        const hay = `${ride.name} ${ride.subType} ${ride.park.name} ${ride.park.short}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    }
+
+    function getFilteredRides() {
+      return RIDES.filter(r => activeParks.has(r.parkId) && matchesNonParkFilters(r));
+    }
+
+    function togglePark(parkId) {
+      const allSelected = activeParks.size === Object.keys(PARKS).length;
+      if (allSelected) {
+        activeParks = new Set([parkId]);
+      } else if (activeParks.has(parkId)) {
+        activeParks.delete(parkId);
+        if (activeParks.size === 0) {
+          activeParks = new Set(Object.keys(PARKS));
+        }
+      } else {
+        activeParks.add(parkId);
+      }
+      renderAll();
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderParkLegends() {
+      const baseFiltered = RIDES.filter(matchesNonParkFilters);
+      const countsByPark = {};
+      Object.keys(PARKS).forEach(k => countsByPark[k] = 0);
+      baseFiltered.forEach(r => countsByPark[r.parkId]++);
+
+      const allSelected = activeParks.size === Object.keys(PARKS).length;
+      document.getElementById("resetParksBtn").classList.toggle("hidden", allSelected);
+
+      const orlParks = Object.values(PARKS).filter(p => p.dest === "orlando");
+      const laParks = Object.values(PARKS).filter(p => p.dest === "la");
+
+      const makeChip = (p) => {
+        const isActive = activeParks.has(p.id);
+        const count = countsByPark[p.id];
+        const opacityClass = isActive ? "opacity-100" : "opacity-35 hover:opacity-70";
+        return `
+          <button
+            type="button"
+            onclick="togglePark('${p.id}')"
+            title="Click to filter by ${escapeHtml(p.name)} (${escapeHtml(p.resort)})"
+            style="background-color: rgba(${p.rgb}, ${isActive ? 0.15 : 0.06}); border: 1.5px solid rgba(${p.rgb}, ${isActive ? 0.75 : 0.3});"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium transition ${opacityClass}"
+          >
+            <span style="background-color: ${p.hex}; color: #FFFFFF;" class="px-1.5 py-0.5 rounded text-xs font-bold leading-none">
+              ${p.short}
+            </span>
+            <span class="text-[var(--foreground)]">${escapeHtml(p.name)}</span>
+            <span class="font-mono text-xs text-[var(--muted-foreground)]">${count}</span>
+          </button>
+        `;
+      };
+
+      document.getElementById("orlandoParkLegend").innerHTML = orlParks.map(makeChip).join("");
+      document.getElementById("laParkLegend").innerHTML = laParks.map(makeChip).join("");
+
+      const orlActiveTotal = baseFiltered.filter(r => r.dest === "orlando" && activeParks.has(r.parkId)).length;
+      const laActiveTotal = baseFiltered.filter(r => r.dest === "la" && activeParks.has(r.parkId)).length;
+      document.getElementById("orlLegendTotal").textContent = `${orlActiveTotal} rides`;
+      document.getElementById("laLegendTotal").textContent = `${laActiveTotal} rides`;
+
+      const orlExcl = baseFiltered.filter(r => r.dest === "orlando" && activeParks.has(r.parkId) && r.exclusive).length;
+      const laExcl = baseFiltered.filter(r => r.dest === "la" && activeParks.has(r.parkId) && r.exclusive).length;
+
+      document.getElementById("liveSummaryPills").innerHTML = `
+        <div class="rounded-lg border border-[var(--card-border)] bg-[var(--background)] px-3.5 py-2.5 text-left">
+          <div class="text-xs text-[var(--muted-foreground)] font-medium">Orlando (7 Parks)</div>
+          <div class="text-lg sm:text-xl font-bold font-mono text-[var(--foreground)]">${orlActiveTotal} <span class="text-xs font-normal text-[var(--muted-foreground)]">rides</span></div>
+          <div class="text-xs text-[var(--muted-foreground)]">${orlExcl} coast-exclusive</div>
+        </div>
+        <div class="rounded-lg border border-[var(--card-border)] bg-[var(--background)] px-3.5 py-2.5 text-left">
+          <div class="text-xs text-[var(--muted-foreground)] font-medium">Los Angeles (4 Parks)</div>
+          <div class="text-lg sm:text-xl font-bold font-mono text-[var(--foreground)]">${laActiveTotal} <span class="text-xs font-normal text-[var(--muted-foreground)]">rides</span></div>
+          <div class="text-xs text-[var(--muted-foreground)]">${laExcl} coast-exclusive</div>
+        </div>
+      `;
+    }
+
+    function renderCategoryChart(filtered) {
+      // Max side count across categories for proportional stacked bars
+      let maxCount = 1;
+      CATEGORIES.forEach(cat => {
+        const orl = filtered.filter(r => r.category === cat.id && r.dest === "orlando").length;
+        const la = filtered.filter(r => r.category === cat.id && r.dest === "la").length;
+        maxCount = Math.max(maxCount, orl, la);
+      });
+
+      const orlParkOrder = ["MK", "EP", "HS", "AK", "USF", "IOA", "EU"];
+      const laParkOrder = ["DL", "DCA", "USH", "KBF"];
+
+      const rowsHtml = CATEGORIES.map(cat => {
+        const catRides = filtered.filter(r => r.category === cat.id);
+        const orlRides = catRides.filter(r => r.dest === "orlando");
+        const laRides = catRides.filter(r => r.dest === "la");
+        const isFocused = activeCategory === cat.id;
+
+        const orlSegments = orlParkOrder.map(pid => {
+          const cnt = orlRides.filter(r => r.parkId === pid).length;
+          if (!cnt) return "";
+          const pct = (cnt / maxCount) * 100;
+          const p = PARKS[pid];
+          return `<div title="${p.name}: ${cnt} (${cat.name})" style="width:${pct.toFixed(2)}%; background-color:${p.hex};" class="h-4 first:rounded-l last:rounded-r transition-all"></div>`;
+        }).join("");
+
+        const laSegments = laParkOrder.map(pid => {
+          const cnt = laRides.filter(r => r.parkId === pid).length;
+          if (!cnt) return "";
+          const pct = (cnt / maxCount) * 100;
+          const p = PARKS[pid];
+          return `<div title="${p.name}: ${cnt} (${cat.name})" style="width:${pct.toFixed(2)}%; background-color:${p.hex};" class="h-4 first:rounded-l last:rounded-r transition-all"></div>`;
+        }).join("");
+
+        return `
+          <button
+            type="button"
+            onclick="setCategory('${isFocused ? "all" : cat.id}')"
+            class="w-full text-left rounded-lg px-2.5 py-1.5 border transition ${isFocused ? "border-[var(--primary)] bg-[var(--background)]" : "border-transparent hover:border-[var(--card-border)]"}"
+          >
+            <div class="grid grid-cols-1 sm:grid-cols-12 items-center gap-1.5 sm:gap-3">
+              <!-- Orlando left-growing stacked bar -->
+              <div class="sm:col-span-4 flex items-center justify-end gap-2 order-2 sm:order-1">
+                <span class="font-mono text-xs font-bold text-[var(--foreground)] shrink-0">${orlRides.length}</span>
+                <div class="flex-1 flex justify-end items-center gap-0.5 bg-[var(--background)] rounded h-4 overflow-hidden px-0.5">
+                  ${orlSegments}
+                </div>
+              </div>
+
+              <!-- Category label center -->
+              <div class="sm:col-span-4 text-left sm:text-center order-1 sm:order-2 min-w-0">
+                <span class="text-xs font-semibold text-[var(--foreground)] truncate block">${escapeHtml(cat.name)}</span>
+              </div>
+
+              <!-- LA right-growing stacked bar -->
+              <div class="sm:col-span-4 flex items-center justify-start gap-2 order-3">
+                <div class="flex-1 flex justify-start items-center gap-0.5 bg-[var(--background)] rounded h-4 overflow-hidden px-0.5">
+                  ${laSegments}
+                </div>
+                <span class="font-mono text-xs font-bold text-[var(--foreground)] shrink-0">${laRides.length}</span>
+              </div>
+            </div>
+          </button>
+        `;
+      }).join("");
+
+      document.getElementById("categoryChart").innerHTML = rowsHtml;
+    }
+
+    function renderCategoryTabs(filtered) {
+      const allBtn = `
+        <button
+          type="button"
+          onclick="setCategory('all')"
+          class="px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
+            activeCategory === "all"
+              ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]"
+              : "bg-[var(--background)] text-[var(--foreground)] border-[var(--border)] hover:opacity-80"
+          }"
+        >
+          All Categories (${filtered.length})
+        </button>
+      `;
+
+      const catBtns = CATEGORIES.map(cat => {
+        const cnt = filtered.filter(r => r.category === cat.id).length;
+        const active = activeCategory === cat.id;
+        return `
+          <button
+            type="button"
+            onclick="setCategory('${cat.id}')"
+            class="px-3 py-1.5 rounded-full text-xs font-medium border transition ${
+              active
+                ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]"
+                : "bg-[var(--background)] text-[var(--foreground)] border-[var(--border)] hover:opacity-80"
+            }"
+          >
+            ${escapeHtml(cat.short)} (${cnt})
+          </button>
+        `;
+      }).join("");
+
+      document.getElementById("categoryTabs").innerHTML = allBtn + catBtns;
+    }
+
+    function renderRideCard(ride) {
+      const p = ride.park;
+      const heightText = ride.minHeight > 0 ? `${ride.minHeight}" min` : "Any Height";
+      const parkLabel = showFullParkName ? p.name : p.short;
+
+      return `
+        <div
+          style="background-color: rgba(${p.rgb}, 0.11); border: 1px solid rgba(${p.rgb}, 0.38); border-left: 4px solid ${p.hex};"
+          class="rounded-lg px-2.5 py-2 flex items-start justify-between gap-2 min-w-0"
+        >
+          <div class="min-w-0 space-y-1">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span
+                style="background-color: ${p.hex}; color: #FFFFFF;"
+                class="inline-block px-1.5 py-0.5 rounded text-xs font-bold leading-none shrink-0"
+                title="${escapeHtml(p.name)} (${escapeHtml(p.resort)})"
+              >
+                ${escapeHtml(parkLabel)}
+              </span>
+              <span class="text-xs font-semibold text-[var(--foreground)] leading-snug">
+                ${escapeHtml(ride.name)}
+              </span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 text-xs text-[var(--muted-foreground)]">
+              <span>${escapeHtml(ride.subType)}</span>
+              <span>•</span>
+              <span class="font-mono">${heightText}</span>
+              ${ride.exclusive ? `<span class="px-1.5 py-0.2 rounded border border-[var(--card-border)] bg-[var(--background)] text-[var(--foreground)] text-xs font-medium">Coast Exclusive</span>` : ""}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderParkBreakdownPills(rides, parkOrder) {
+      return parkOrder.map(pid => {
+        const cnt = rides.filter(r => r.parkId === pid).length;
+        if (!cnt) return "";
+        const p = PARKS[pid];
+        return `
+          <span
+            style="background-color: rgba(${p.rgb}, 0.14); border: 1px solid rgba(${p.rgb}, 0.45);"
+            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium"
+          >
+            <span style="background-color:${p.hex};" class="w-2 h-2 rounded-full inline-block"></span>
+            <span>${p.short}: <strong>${cnt}</strong></span>
+          </span>
+        `;
+      }).join("");
+    }
+
+    function renderCategories(filtered) {
+      const visibleCats = activeCategory === "all"
+        ? CATEGORIES
+        : CATEGORIES.filter(c => c.id === activeCategory);
+
+      const orlOrder = ["MK", "EP", "HS", "AK", "USF", "IOA", "EU"];
+      const laOrder = ["DL", "DCA", "USH", "KBF"];
+
+      const html = visibleCats.map(cat => {
+        const orlRides = filtered.filter(r => r.category === cat.id && r.dest === "orlando");
+        const laRides = filtered.filter(r => r.category === cat.id && r.dest === "la");
+
+        if (orlRides.length === 0 && laRides.length === 0) {
+          return "";
+        }
+
+        let edgeLabel = "Tied";
+        if (orlRides.length > laRides.length) edgeLabel = `Orlando +${orlRides.length - laRides.length}`;
+        if (laRides.length > orlRides.length) edgeLabel = `Los Angeles +${laRides.length - orlRides.length}`;
+
+        return `
+          <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+            <!-- Category Header -->
+            <div class="p-4 border-b border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2">
+              <div class="space-y-0.5 min-w-0">
+                <h3 class="text-base sm:text-lg font-bold text-[var(--foreground)]">${escapeHtml(cat.name)}</h3>
+                <p class="text-xs text-[var(--muted-foreground)]">${escapeHtml(cat.desc)}</p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="px-2.5 py-1 rounded-full text-xs font-semibold border border-[var(--border)] bg-[var(--background)] font-mono">
+                  ORL ${orlRides.length} vs. ${laRides.length} LA
+                </span>
+                <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)]">
+                  ${edgeLabel}
+                </span>
+              </div>
+            </div>
+
+            <!-- Side-by-Side Columns -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-[var(--card-border)]">
+              <!-- Orlando Column -->
+              <div class="p-4 space-y-3 min-w-0">
+                <div class="flex flex-wrap items-center justify-between gap-1.5">
+                  <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">
+                    Orlando (${orlRides.length})
+                  </span>
+                  <div class="flex flex-wrap gap-1">
+                    ${renderParkBreakdownPills(orlRides, orlOrder)}
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-2">
+                  ${orlRides.length ? orlRides.map(renderRideCard).join("") : `<div class="text-xs text-[var(--muted-foreground)] py-3">No matching Orlando rides under active filters.</div>`}
+                </div>
+              </div>
+
+              <!-- Los Angeles Column -->
+              <div class="p-4 space-y-3 min-w-0">
+                <div class="flex flex-wrap items-center justify-between gap-1.5">
+                  <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">
+                    Los Angeles (${laRides.length})
+                  </span>
+                  <div class="flex flex-wrap gap-1">
+                    ${renderParkBreakdownPills(laRides, laOrder)}
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-2">
+                  ${laRides.length ? laRides.map(renderRideCard).join("") : `<div class="text-xs text-[var(--muted-foreground)] py-3">No matching Los Angeles rides under active filters.</div>`}
+                </div>
+              </div>
+            </div>
+          </section>
+        `;
+      }).join("");
+
+      document.getElementById("categoriesContainer").innerHTML = html || `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-8 text-center text-xs text-[var(--muted-foreground)]">
+          No rides match your current search and filter combination. Click &ldquo;Show All 11 Parks&rdquo; or clear the search box.
+        </div>
+      `;
+    }
+
+    function setCategory(catId) {
+      activeCategory = catId;
+      renderAll();
+    }
+
+    function renderAll() {
+      const filtered = getFilteredRides();
+      renderParkLegends();
+      renderCategoryChart(filtered);
+      renderCategoryTabs(filtered);
+      renderCategories(filtered);
+    }
+
+    // Event bindings
+    document.getElementById("resetParksBtn").addEventListener("click", () => {
+      activeParks = new Set(Object.keys(PARKS));
+      renderAll();
+    });
+
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+      searchQuery = e.target.value.trim();
+      renderAll();
+    });
+
+    document.getElementById("heightFilter").addEventListener("change", (e) => {
+      heightFilter = e.target.value;
+      renderAll();
+    });
+
+    document.getElementById("exclusiveOnly").addEventListener("change", (e) => {
+      exclusiveOnly = e.target.checked;
+      renderAll();
+    });
+
+    document.getElementById("showFullParkName").addEventListener("change", (e) => {
+      showFullParkName = e.target.checked;
+      renderAll();
+    });
+
+    document.getElementById("mobileFilterToggle").addEventListener("click", () => {
+      const el = document.getElementById("secondaryControls");
+      el.classList.toggle("hidden");
+      el.classList.toggle("flex");
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
